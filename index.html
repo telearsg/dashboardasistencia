@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6fb;color:#142640;font:16px system-ui}main{max-width:1050px;margin:auto;padding:24px}h1{margin:0 0 20px}.filters,.cards{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:18px}label,.card{display:grid;gap:6px}.card{background:#112f54;color:white;padding:18px;border-radius:12px;min-width:180px}.card strong{font-size:1.8rem}select,input,button{font:inherit;padding:8px;border:1px solid #98a6b7;border-radius:6px;background:white}button{align-self:end;cursor:pointer}.table{overflow:auto;background:white;border-radius:10px}table{border-collapse:collapse;width:100%;white-space:nowrap}th,td{text-align:left;padding:10px;border-bottom:1px solid #dbe2ec}th{background:#e6edf8}.revision{color:#874318}
+</style></head><body><main>
+<h1>Horas extra</h1>
+<div class="filters">
+<label>Técnico<select id="tecnico"><option value="">Todos</option></select></label>
+<label>Mes<input type="month" id="mes"></label>
+<button id="conectar" type="button">Conectar con Google</button><button id="actualizar" type="button" disabled>Actualizar</button>
+</div>
+<div class="cards"><div class="card">Ordinarias<strong id="ordinarias">—</strong></div><div class="card">Extraordinarias<strong id="extraordinarias">—</strong></div>
+<div class="card">Total de horas extra<strong id="total">—</strong></div>
+<div class="card">Registros por revisar<strong id="revisar">—</strong></div>
+</div>
+<p id="estado" role="status">Cargando registros…</p>
+<div class="table"><table>
+<thead><tr><th>Fecha de entrada</th><th>Técnico</th><th>Salida registrada</th><th>Salida prevista</th><th>Tipo</th><th>Horas computadas</th><th>Estado</th></tr></thead>
+<tbody id="filas"></tbody>
+</table></div></main>
+<script src="https://accounts.google.com/gsi/client" defer></script><script src="dashboard.js" defer></script></body></html>
+
+
+
