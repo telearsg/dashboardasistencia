@@ -1,77 +1,64 @@
-const CLIENT_ID = '1085879164978-deau3rl0t64gke5t9ge461flva81u21d.apps.googleusercontent.com';
-const SHEET_ID = '1K5cZJzsmsjT-gf7r2Q6jspSafeb9v4tSWfMj7-Ugrl0';
-const SCOPE = 'https://www.googleapis.com/auth/spreadsheets.readonly';
-let token = '';
-let tokenClient;
-let cargando = false;
+const CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vS-scPYc7WfHhOTdYamIlw2-ZLt89lEocdMc1kyP5LDIrdW9AcOGH4Dzhl2kD6YB5Zkj1JNCOoFTrYy/pub?gid=517945101&single=true&output=csv';
 
-function conectar() {
-  if (cargando) return;
-  if (CLIENT_ID.startsWith('TU_') || SHEET_ID.startsWith('TU_')) {
-    el('estado').textContent = 'Configura CLIENT_ID y SHEET_ID en dashboard.js.';
-    return;
-  }
-  if (!window.google?.accounts?.oauth2) {
-    el('estado').textContent = 'Google no está disponible. Recarga la página e inténtalo de nuevo.';
-    return;
-  }
-  tokenClient ??= google.accounts.oauth2.initTokenClient({
-    client_id: CLIENT_ID,
-    scope: SCOPE,
-    include_granted_scopes: false,
-    callback(respuesta) {
-      if (respuesta.error || !google.accounts.oauth2.hasGrantedAllScopes(respuesta, SCOPE)) {
-        el('estado').textContent = 'Google no concedió acceso de lectura.';
-        return;
+function leerCsv(texto) {
+  const filas = [];
+  let fila = [];
+  let campo = '';
+  let entreComillas = false;
+  texto = texto.replace(/^\uFEFF/, '');
+
+  for (let i = 0; i < texto.length; i++) {
+    const c = texto[i];
+    if (entreComillas) {
+      if (c === '"' && texto[i + 1] === '"') {
+        campo += '"';
+        i++;
+      } else if (c === '"') {
+        entreComillas = false;
+      } else {
+        campo += c;
       }
-      token = respuesta.access_token;
-      cargar();
-    },
-    error_callback() {
-      el('estado').textContent = 'Se cerró o bloqueó la ventana de Google.';
+    } else if (c === '"' && campo === '') {
+      entreComillas = true;
+    } else if (c === ',') {
+      fila.push(campo);
+      campo = '';
+    } else if (c === '\n' || c === '\r') {
+      if (c === '\r' && texto[i + 1] === '\n') i++;
+      filas.push([...fila, campo]);
+      fila = [];
+      campo = '';
+    } else {
+      campo += c;
     }
-  });
-  tokenClient.requestAccessToken({ prompt: 'select_account' });
+  }
+  if (entreComillas) throw new Error('El CSV contiene un campo sin cerrar.');
+  if (fila.length || campo) filas.push([...fila, campo]);
+  return filas;
 }
 
 async function cargar() {
-  if (!token || cargando) return;
-  cargando = true;
-  el('actualizar').disabled = true;
-  el('conectar').disabled = true;
+  const actualizar = el('actualizar');
+  actualizar.disabled = true;
   el('estado').textContent = 'Cargando registros…';
   try {
-    const url = 'https://sheets.googleapis.com/v4/spreadsheets/' +
-      encodeURIComponent(SHEET_ID) + '/values/' + encodeURIComponent("'Calculos'");
-    const respuesta = await fetch(url, {
-      headers: { Authorization: 'Bearer ' + token },
-      cache: 'no-store'
-    });
-    if (respuesta.status === 401) {
-      token = '';
-      throw new Error('La sesión venció. Vuelve a conectar con Google.');
-    }
-    if (respuesta.status === 403) {
-      throw new Error('Revisa que la API de Sheets esté habilitada y que tu cuenta pueda leer la hoja.');
-    }
-    if (!respuesta.ok) throw new Error('Google Sheets devolvió el error ' + respuesta.status + '.');
-    const datos = procesarHoras((await respuesta.json()).values || []);
+    const respuesta = await fetch(CSV_URL, { cache: 'no-store', credentials: 'omit' });
+    if (!respuesta.ok) throw new Error('Google devolvió el error ' + respuesta.status + '.');
+    const texto = await respuesta.text();
+    if (/^\s*</.test(texto)) throw new Error('El enlace devolvió una página web en lugar del CSV.');
+    const datos = procesarHoras(leerCsv(texto));
     registros = datos.registros;
     const seleccionado = el('tecnico').value;
-    const nombres = [...new Set(registros.map(r => r.nombre))].sort((a,b) => a.localeCompare(b,'es'));
-    el('tecnico').replaceChildren(new Option('Todos',''), ...nombres.map(n => new Option(n,n)));
+    const nombres = [...new Set(registros.map(r => r.nombre))]
+      .sort((a, b) => a.localeCompare(b, 'es'));
+    el('tecnico').replaceChildren(new Option('Todos', ''), ...nombres.map(n => new Option(n, n)));
     if (nombres.includes(seleccionado)) el('tecnico').value = seleccionado;
     if (!el('mes').value) el('mes').value = datos.mes;
     mostrar();
   } catch (error) {
-    registros = [];
-    el('tecnico').replaceChildren(new Option('Todos',''));
-    mostrar();
-    el('estado').textContent = error.message;
+    el('estado').textContent = 'No se pudo cargar el CSV. ' + error.message;
   } finally {
-    cargando = false;
-    el('actualizar').disabled = !token;
-    el('conectar').disabled = false;
+    actualizar.disabled = false;
   }
 }
 
@@ -191,6 +178,7 @@ function mostrar() {
 el('tecnico').addEventListener('change', mostrar);
 el('mes').addEventListener('change', mostrar);
 el('actualizar').addEventListener('click', cargar);
-el('conectar').addEventListener('click', conectar);
+cargar();
+
 
 
