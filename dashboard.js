@@ -76,6 +76,7 @@ function procesarHoras(valores) {
   const tecnico = columnas.indexOf('TECNICO');
   const feriado = columnas.indexOf('FERIADO');
   if (feriado < 0) throw new Error('Agrega la columna FERIADO en Calculos.');
+  const observaciones = columnas.indexOf('OBSERVACIONES');
   const extra = columnas.indexOf('HORAS EXTRA');
   const horas = columnas.indexOf('HORAS');
   const prevista = columnas.indexOf('HORA DE SALIDA (DIA)');
@@ -116,6 +117,7 @@ function procesarHoras(valores) {
     const tipo = jornadaCompletaExtra || dia === 6 ? 'Extraordinarias' : 'Ordinarias';
     registros.push({ nombre, fecha, salida: fila[salida],
       prevista: jornadaCompletaExtra ? '' : dia === 6 ? '14:30' : horario === null ? fila[prevista] : duracion(horario).slice(0, 5),
+      observaciones: fila[observaciones]?.trim() || '',
       extra: fila[extra], total, tipo, revision, fila: cabecera + i + 2 });
   });
   return { mes: new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Guayaquil', year: 'numeric', month: '2-digit' }).format(), registros };
@@ -167,7 +169,7 @@ function mostrar() {
   el('filas').replaceChildren(...visibles.map(r => {
     const tr = document.createElement('tr');
     [r.fecha.split('-').reverse().join('/'),r.nombre,r.salida,r.prevista,r.tipo,r.revision ? '' : Math.floor(r.total / 60) + ' min',
-      r.revision ? r.revision + ' · fila ' + r.fila : 'Incluido'].forEach(v => {
+      r.observaciones, r.revision ? r.revision + ' · fila ' + r.fila : 'Incluido'].forEach(v => {
       const td = tr.insertCell();
       td.textContent = v || '—';
     });
